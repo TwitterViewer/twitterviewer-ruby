@@ -1,0 +1,30 @@
+name: Release
+
+# Push a tag such as v0.1.0 to publish. The tag must match TwitterViewer::VERSION.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # RubyGems trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Tag matches package version
+        run: test "${GITHUB_REF_NAME#v}" = "$(ruby -e 'print Gem::Specification.load("twitterviewer.gemspec").version')"
+      - run: bundle exec rake
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: "257275" # RubyGems account that owns the gem (its immutable id)
+      - run: gem build twitterviewer.gemspec
+      - run: gem push twitterviewer-*.gem
